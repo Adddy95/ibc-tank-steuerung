@@ -1,0 +1,10 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Laufzeit-Konfiguration (entsteht erst auf dem Pico)
+firmware/config.json
+
+# Render-/Hilfsartefakte
+schematics/_preview.png

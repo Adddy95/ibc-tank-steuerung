@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>IBC-Tank Steuerung</title>
+<style>
+  :root{
+    --bg:#0b0f14; --card:#131a22; --card2:#0f151c; --line:#22303c;
+    --txt:#e6edf3; --muted:#8aa0b3; --accent:#00e5ff; --accent-dim:#0a3640;
+    --ok:#2ecc71; --warn:#f1c40f; --err:#ff5d5d;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+    padding:16px;max-width:520px;margin:0 auto;-webkit-text-size-adjust:100%}
+  h1{font-size:1.25rem;margin:.2rem 0 1rem;display:flex;align-items:center;gap:.5rem}
+  h1 .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  .level{text-align:center;padding:18px 16px}
+  .level .big{font-size:3.2rem;font-weight:700;line-height:1;color:var(--accent)}
+  .level .sub{color:var(--muted);margin-top:6px;font-size:1rem}
+  .bar{height:16px;background:var(--card2);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:14px}
+  .bar > i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent-dim),var(--accent));transition:width .5s}
+  .marks{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);margin-top:6px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .pill{flex:1;min-width:120px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .pill .k{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .pill .v{font-size:1.1rem;font-weight:600;margin-top:2px}
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.8rem;font-weight:600}
+  .b-fill{background:rgba(46,204,113,.15);color:var(--ok)}
+  .b-idle{background:rgba(138,160,179,.15);color:var(--muted)}
+  .b-warn{background:rgba(241,196,15,.15);color:var(--warn)}
+  .b-err{background:rgba(255,93,93,.15);color:var(--err)}
+  h2{font-size:.95rem;color:var(--muted);margin:.2rem 0 .9rem;text-transform:uppercase;letter-spacing:.05em}
+  label{display:block;font-size:.85rem;color:var(--muted);margin:.6rem 0 .25rem}
+  input{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;
+    color:var(--txt);padding:12px;font-size:1rem;outline:none}
+  input:focus{border-color:var(--accent)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .hint{font-size:.78rem;color:var(--muted);margin-top:4px}
+  button{width:100%;border:none;border-radius:12px;padding:14px;font-size:1rem;font-weight:700;
+    margin-top:14px;cursor:pointer}
+  .primary{background:var(--accent);color:#04222a}
+  .ghost{background:transparent;border:1px solid var(--err);color:var(--err)}
+  .saved{color:var(--ok);font-size:.85rem;text-align:center;margin-top:8px;min-height:1.1em}
+  footer{color:var(--muted);font-size:.72rem;text-align:center;margin:10px 0 4px}
+</style>
+</head>
+<body>
+  <h1><span class="dot"></span> IBC-Tank Steuerung</h1>
+
+  <div class="card level">
+    <div class="big"><span id="pct">--</span>%</div>
+    <div class="sub"><span id="liters">--</span> L &nbsp;·&nbsp; Stand <span id="lvl">--</span> mm</div>
+    <div class="bar"><i id="barfill"></i></div>
+    <div class="marks">
+      <span>Start: <span id="m-start">--</span> mm</span>
+      <span>Stop: <span id="m-stop">--</span> mm</span>
+    </div>
+    <div style="margin-top:14px"><span id="state" class="badge b-idle">--</span></div>
+    <div style="margin-top:8px;color:var(--muted);font-size:.8rem">Abstand Sensor→Wasser: <span id="dist">--</span> mm</div>
+    <button id="resetBtn" class="ghost" style="display:none">Fehler quittieren</button>
+  </div>
+
+  <div class="card">
+    <h2>Schaltpunkte (mm Wasserstand)</h2>
+    <div class="grid2">
+      <div><label>Start (Füllen ab)</label><input id="start_mm" type="number" inputmode="numeric"></div>
+      <div><label>Stop (Füllen bis)</label><input id="stop_mm" type="number" inputmode="numeric"></div>
+    </div>
+    <div class="hint">Entspricht ca. <span id="start_eq">–</span> / <span id="stop_eq">–</span></div>
+  </div>
+
+  <div class="card">
+    <h2>Kalibrierung (Geometrie)</h2>
+    <label>Abstand Sensor → Tankboden (mm)</label>
+    <input id="sensor_to_bottom_mm" type="number" inputmode="numeric">
+    <div class="grid2">
+      <div><label>Füllhöhe „voll" (mm)</label><input id="full_level_mm" type="number" inputmode="numeric"></div>
+      <div><label>Volumen bei „voll" (L)</label><input id="full_volume_l" type="number" inputmode="numeric"></div>
+    </div>
+    <div class="hint">Leerer Tank = Abstand zum Boden, voller Tank = Boden − Füllhöhe.</div>
+  </div>
+
+  <div class="card">
+    <h2>Sicherheit</h2>
+    <div class="grid2">
+      <div><label>Sensor-Timeout (s)</label><input id="sensor_timeout_s" type="number" inputmode="numeric"></div>
+      <div><label>Max. Füllzeit (s)</label><input id="max_fill_time_s" type="number" inputmode="numeric"></div>
+    </div>
+  </div>
+
+  <button id="saveBtn" class="primary">Einstellungen speichern</button>
+  <div id="saved" class="saved"></div>
+  <footer>Pico W · läuft offline · Stand wird automatisch aktualisiert</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const CFG = ["start_mm","stop_mm","sensor_to_bottom_mm","full_level_mm","full_volume_l","sensor_timeout_s","max_fill_time_s"];
+let geom = {sensor_to_bottom_mm:1000, full_level_mm:950, full_volume_l:300};
+let editing = false;
+let firstLoad = true;
+CFG.forEach(id => { const e=$(id); e.addEventListener("focus",()=>editing=true); e.addEventListener("blur",()=>setTimeout(()=>editing=false,400)); });
+
+function eq(mm){
+  const lvl = Math.max(0, Math.min(mm, geom.full_level_mm));
+  const pct = geom.full_level_mm>0 ? (lvl/geom.full_level_mm*100) : 0;
+  const lit = geom.full_level_mm>0 ? (lvl/geom.full_level_mm*geom.full_volume_l) : 0;
+  return pct.toFixed(0)+" % / "+lit.toFixed(0)+" L";
+}
+function refreshEq(){
+  geom.full_level_mm = +$("full_level_mm").value || geom.full_level_mm;
+  geom.full_volume_l = +$("full_volume_l").value || geom.full_volume_l;
+  $("start_eq").textContent = eq(+$("start_mm").value||0);
+  $("stop_eq").textContent  = eq(+$("stop_mm").value||0);
+}
+["start_mm","stop_mm","full_level_mm","full_volume_l"].forEach(id=>$(id).addEventListener("input",refreshEq));
+
+async function poll(){
+  try{
+    const r = await fetch("/api/status",{cache:"no-store"});
+    const s = await r.json();
+    geom.full_level_mm = geom.full_level_mm; // unchanged
+    $("pct").textContent = s.percent;
+    $("liters").textContent = s.liters;
+    $("lvl").textContent = s.level_mm;
+    $("dist").textContent = s.distance_mm==null ? "—" : s.distance_mm;
+    $("m-start").textContent = s.start_mm;
+    $("m-stop").textContent = s.stop_mm;
+    $("barfill").style.width = Math.max(0,Math.min(100,s.percent))+"%";
+    const st = $("state");
+    if(s.fault){ st.className="badge b-err"; st.textContent="FEHLER: "+s.fault; $("resetBtn").style.display="block"; }
+    else { $("resetBtn").style.display="none";
+      if(s.warning){ st.className="badge b-warn"; st.textContent=s.warning; }
+      else if(s.valve_open){ st.className="badge b-fill"; st.textContent="Füllt …"; }
+      else { st.className="badge b-idle"; st.textContent="Bereit"; }
+    }
+    geom.sensor_to_bottom_mm=s.sensor_to_bottom_mm; geom.full_level_mm=s.full_level_mm; geom.full_volume_l=s.full_volume_l;
+    if(!editing){
+      $("start_mm").value=s.start_mm; $("stop_mm").value=s.stop_mm;
+    }
+    if(firstLoad && !editing){
+      // Gespeicherte Geometrie/Sicherheit einmalig in die Formularfelder uebernehmen
+      $("sensor_to_bottom_mm").value=s.sensor_to_bottom_mm;
+      $("full_level_mm").value=s.full_level_mm;
+      $("full_volume_l").value=s.full_volume_l;
+      $("sensor_timeout_s").value=s.sensor_timeout_s;
+      $("max_fill_time_s").value=s.max_fill_time_s;
+      firstLoad=false; refreshEq();
+    }
+  }catch(e){ $("state").className="badge b-warn"; $("state").textContent="Keine Verbindung"; }
+}
+
+$("saveBtn").addEventListener("click", async ()=>{
+  const body={};
+  CFG.forEach(id=>{ const v=$(id).value; if(v!=="") body[id]=Number(v); });
+  $("saveBtn").disabled=true;
+  try{
+    const r=await fetch("/api/config",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const s=await r.json();
+    $("saved").textContent="Gespeichert ✓";
+    setTimeout(()=>$("saved").textContent="",2500);
+  }catch(e){ $("saved").textContent="Fehler beim Speichern"; }
+  $("saveBtn").disabled=false;
+});
+
+$("resetBtn").addEventListener("click", async ()=>{
+  await fetch("/api/reset",{method:"POST"}); poll();
+});
+
+// Geometrie-/Sicherheitsfelder mit Defaults vorbelegen (werden vom Nutzer kalibriert)
+$("sensor_to_bottom_mm").value=geom.sensor_to_bottom_mm;
+$("full_level_mm").value=geom.full_level_mm;
+$("full_volume_l").value=geom.full_volume_l;
+$("sensor_timeout_s").value=10;
+$("max_fill_time_s").value=1800;
+refreshEq();
+poll();
+setInterval(poll,1500);
+</script>
+</body>
+</html>
