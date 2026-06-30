@@ -42,6 +42,11 @@ py -m pytest tests/          # Regellogik testen (control.py, sensor-Parser)
 
 Die Regellogik in `firmware/control.py` ist bewusst hardwarefrei und damit auf dem PC testbar.
 
+## Lizenz
+
+MIT — siehe [LICENSE](LICENSE). Nutzung, Änderung und Weitergabe sind frei, solange der
+Copyright-Hinweis erhalten bleibt.
+
 ## ⚠️ Wichtig zum SSR
 
 Das Ventil ist **12 V DC**. Es **muss** ein **DC-taugliches** SSR verwendet werden — TRIAC-basierte
