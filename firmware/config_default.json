@@ -9,7 +9,16 @@
   "min_distance_mm": 30,
   "max_distance_mm": 4500,
   "sensor_timeout_s": 10,
-  "max_fill_time_s": 1800,
+  "max_fill_time_s": 18000,
+  "progress_window_s": 600,
+  "progress_min_mm": 10,
   "switch_debounce": 3,
-  "valve_active_high": true
+  "valve_active_high": true,
+  "led_green_pin": 16,
+  "led_red_pin": 17,
+  "led_blue_pin": 18,
+  "display_enabled": true,
+  "display_sda_pin": 4,
+  "display_scl_pin": 5,
+  "display_addr": 60
 }

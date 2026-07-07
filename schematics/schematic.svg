@@ -40,8 +40,9 @@
   <text x="548" y="242" class="pin">3V3 (Pin36)</text>
   <text x="500" y="272" class="pin">GP1 (Pin2) RX</text>
   <text x="512" y="302" class="pin">GP15 (Pin20)</text>
-  <text x="438" y="362" class="lbl">Onboard-LED = Status</text>
-  <text x="438" y="382" class="lbl">(an = fuellt, blinkt = Fehler)</text>
+  <text x="438" y="352" class="lbl">Onboard-LED = Heartbeat</text>
+  <text x="438" y="372" class="lbl">GP16/17/18 -> Status-LEDs (links)</text>
+  <text x="438" y="392" class="lbl">GP4/GP5 = I2C-Display (rechts)</text>
 
   <!-- Sensor (4 Adern, Pin-Reihenfolge lt. Datenblatt) -->
   <rect class="box" x="760" y="120" width="200" height="170" rx="8"/>
@@ -114,6 +115,26 @@
   <!-- ===================== GP15 -> SSR (cyan) ===================== -->
   <path class="sig" d="M640,298 H670 V445 H390 V548 H420"/>
   <text x="676" y="395" class="lbl">GP15 -> SSR</text>
+
+  <!-- Status-LEDs (Legende) -->
+  <rect class="box" x="40" y="448" width="175" height="195" rx="8"/>
+  <text x="54" y="474" class="title">Status-LEDs</text>
+  <circle cx="61" cy="500" r="6" fill="#2ecc71"/>
+  <text x="76" y="504" class="pin">GP16 = gruen (ok)</text>
+  <circle cx="61" cy="528" r="6" fill="#ff5d5d"/>
+  <text x="76" y="532" class="pin">GP17 = rot (Fehler)</text>
+  <circle cx="61" cy="556" r="6" fill="#4aa3ff"/>
+  <text x="76" y="560" class="pin">GP18 = blau (Ventil)</text>
+  <text x="54" y="592" class="lbl">je Vorwiderstand -&gt; GND</text>
+  <text x="54" y="610" class="lbl">gruen/rot 330R, blau 150R</text>
+
+  <!-- OLED-Display (I2C, Legende) -->
+  <rect class="box" x="770" y="322" width="185" height="132" rx="8"/>
+  <text x="784" y="347" class="title">OLED 0,96" I2C</text>
+  <text x="800" y="375" class="pin">SDA -&gt; GP4</text>
+  <text x="800" y="397" class="pin">SCL -&gt; GP5</text>
+  <text x="800" y="419" class="pin">VCC -&gt; 3V3</text>
+  <text x="800" y="441" class="pin">GND -&gt; GND</text>
 
   <text x="20" y="695" class="note">Hinweis: SSR MUSS DC-tauglich sein — TRIAC-SSR schalten DC nicht ab. Freilaufdiode 1N4007 direkt am Ventil. Sensor an 3V3 = Pico-sicherer UART-Pegel.</text>
   <text x="20" y="712" class="note">Sensor-Pins lt. Datenblatt: 1=VCC 2=GND 3=RX 4=TX. RX offen/High = stabiler Mittelwert. Aderfarben je nach Charge pruefen — maszgeblich: TX (Pin4) -> GP1.</text>

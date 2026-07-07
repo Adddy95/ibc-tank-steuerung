@@ -87,8 +87,13 @@
     <h2>Sicherheit</h2>
     <div class="grid2">
       <div><label>Sensor-Timeout (s)</label><input id="sensor_timeout_s" type="number" inputmode="numeric"></div>
-      <div><label>Max. Füllzeit (s)</label><input id="max_fill_time_s" type="number" inputmode="numeric"></div>
+      <div><label>Max. Füllzeit (s, Notbremse)</label><input id="max_fill_time_s" type="number" inputmode="numeric"></div>
     </div>
+    <div class="grid2">
+      <div><label>Fortschritt: Fenster (s)</label><input id="progress_window_s" type="number" inputmode="numeric"></div>
+      <div><label>Fortschritt: min. Anstieg (mm)</label><input id="progress_min_mm" type="number" inputmode="numeric"></div>
+    </div>
+    <div class="hint">Fehler, wenn der Pegel im Fenster nicht um mind. so viele mm steigt (Ventil klemmt / kein Wasser).</div>
   </div>
 
   <button id="saveBtn" class="primary">Einstellungen speichern</button>
@@ -97,7 +102,7 @@
 
 <script>
 const $ = id => document.getElementById(id);
-const CFG = ["start_mm","stop_mm","sensor_to_bottom_mm","full_level_mm","full_volume_l","sensor_timeout_s","max_fill_time_s"];
+const CFG = ["start_mm","stop_mm","sensor_to_bottom_mm","full_level_mm","full_volume_l","sensor_timeout_s","max_fill_time_s","progress_window_s","progress_min_mm"];
 let geom = {sensor_to_bottom_mm:1000, full_level_mm:950, full_volume_l:300};
 let editing = false;
 let firstLoad = true;
@@ -147,6 +152,8 @@ async function poll(){
       $("full_volume_l").value=s.full_volume_l;
       $("sensor_timeout_s").value=s.sensor_timeout_s;
       $("max_fill_time_s").value=s.max_fill_time_s;
+      $("progress_window_s").value=s.progress_window_s;
+      $("progress_min_mm").value=s.progress_min_mm;
       firstLoad=false; refreshEq();
     }
   }catch(e){ $("state").className="badge b-warn"; $("state").textContent="Keine Verbindung"; }
@@ -174,7 +181,9 @@ $("sensor_to_bottom_mm").value=geom.sensor_to_bottom_mm;
 $("full_level_mm").value=geom.full_level_mm;
 $("full_volume_l").value=geom.full_volume_l;
 $("sensor_timeout_s").value=10;
-$("max_fill_time_s").value=1800;
+$("max_fill_time_s").value=18000;
+$("progress_window_s").value=600;
+$("progress_min_mm").value=10;
 refreshEq();
 poll();
 setInterval(poll,1500);

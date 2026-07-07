@@ -48,6 +48,32 @@ Pin-Reihenfolge laut Datenblatt: **① VCC · ② GND · ③ RX · ④ TX** (TTL
 | Magnetventil | + | 1N4007 Kathode | — | Schutz | — |
 | Magnetventil | − | 1N4007 Anode | — | Schutz | — |
 
+## Status-LEDs
+
+Jede LED: **Pico-GPIO → Vorwiderstand → LED (Anode) → LED (Kathode) → GND.**
+
+| Von | Pin | Vorwiderstand | LED | Bedeutung |
+|-----|-----|---------------|-----|-----------|
+| Pico W | GP16 | 330 Ω | grün | Messung ok |
+| Pico W | GP17 | 330 Ω | rot | Störung / Fehler |
+| Pico W | GP18 | 150 Ω | blau | Ventil offen (Wasser läuft) |
+
+> **Blau** bekommt 150 Ω statt 330 Ω, weil blaue LEDs eine höhere Flussspannung haben und am
+> 3,3-V-GPIO sonst zu dunkel wären. Kathode (kurzes Bein / abgeflachte Seite) zeigt zu GND.
+> LED-Pins sind in `config_default.json` änderbar (`led_green_pin` usw.).
+
+## OLED-Display (optional, 0,96" SSD1306, I²C)
+
+| Von | Pin | Nach | Display-Pin | Netz |
+|-----|-----|------|-------------|------|
+| Pico W | GP4 (SDA) | OLED | SDA | I²C |
+| Pico W | GP5 (SCL) | OLED | SCL | I²C |
+| Pico W | 3V3 OUT (Pin 36) | OLED | VCC | +3V3 |
+| Pico W | GND | OLED | GND | GND |
+
+> I²C-Standardadresse **0x3C** (`display_addr` in `config.json`, dezimal 60). Ist kein Display
+> gesteckt, läuft die Steuerung normal weiter (`display_enabled` = false schaltet es ganz ab).
+
 ## Pin-Belegung Pico W (Zusammenfassung)
 
 | Pico-Pin | Funktion | verbunden mit |
@@ -57,7 +83,12 @@ Pin-Reihenfolge laut Datenblatt: **① VCC · ② GND · ③ RX · ④ TX** (TTL
 | Pin 36 (3V3 OUT) | 3,3 V Sensorversorgung | A02YYUW VCC |
 | Pin 2 (GP1, UART0 RX) | Füllstand einlesen | A02YYUW TX |
 | Pin 20 (GP15) | SSR ansteuern | SSR IN+ |
-| Onboard-LED | Statusanzeige | — |
+| GP16 | Status grün (ok) | 330 Ω → grüne LED → GND |
+| GP17 | Status rot (Fehler) | 330 Ω → rote LED → GND |
+| GP18 | Status blau (Ventil) | 150 Ω → blaue LED → GND |
+| GP4 (SDA) | I²C-Display | OLED SDA |
+| GP5 (SCL) | I²C-Display | OLED SCL |
+| Onboard-LED | Heartbeat (läuft) | — |
 
 ## ASCII-Übersicht
 

@@ -43,9 +43,17 @@ tippen — die Werte werden dauerhaft im Pico-Flash gespeichert.
 ## 5. Sicherheit
 
 - **Sensor-Timeout (s):** Ohne gültigen Messwert über diese Zeit schließt das Ventil (Fail-safe).
-- **Max. Füllzeit (s):** Watchdog — dauert ein Füllvorgang länger, wird zwangsgestoppt und ein
-  Fehler gesetzt. Quittierung über **„Fehler quittieren"** in der UI.
+- **Fortschritts-Überwachung:** Steigt der Pegel bei offenem Ventil im eingestellten *Fenster*
+  (Standard 10 Min) nicht um den *Mindest-Anstieg* (Standard 10 mm), wird zwangsgestoppt und der
+  Fehler `no_progress` gesetzt (z. B. Ventil klemmt oder kein Wasser). Das toleriert auch sehr
+  langsames Befüllen — passend zur Osmoseanlage (~1,3 L/min ≈ 4 mm/Min).
+- **Max. Füllzeit (s):** absolute Notbremse (Standard 5 h). Nur für den Extremfall gedacht.
+- Fehler werden über **„Fehler quittieren"** in der UI zurückgesetzt.
 - Bei Strom-/Steuerausfall schließt das **NC-Ventil** ohnehin automatisch.
+
+> Tipp zur Einstellung: In der UI wird der Füllstand live in Litern angezeigt. Rate messen
+> (z. B. Δ Liter über 10 Min) → daraus Pegelanstieg pro Fenster ableiten und den Mindest-Anstieg
+> mit Reserve darunter wählen.
 
 ## 6. Funktionstest
 
@@ -54,10 +62,22 @@ tippen — die Werte werden dauerhaft im Pico-Flash gespeichert.
 2. Start-/Stop-Werte testweise so setzen, dass das Ventil schaltet → **Onboard-LED** an = füllt.
 3. Schnelles LED-Blinken = Fehler (siehe UI-Badge).
 
-## Statusanzeigen (LED)
+## Optional: OLED-Display (0,96" I²C)
+
+Wird ein SSD1306-Display an **GP4 (SDA) / GP5 (SCL) / 3V3 / GND** angeschlossen, zeigt es
+automatisch Füllstand (%, Liter), Wasserstand, einen Balken und den Status an; beim Start kurz
+die WLAN-SSID und IP zum Verbinden. Ist kein Display gesteckt, läuft die Steuerung normal weiter
+(oder in `config.json` mit `display_enabled: false` ganz abschalten). Der Treiber `ssd1306.py`
+liegt bereits im `firmware/`-Ordner und wird beim Kopieren mit übertragen.
+
+## Statusanzeigen (LEDs)
 
 | LED | Bedeutung |
 |-----|-----------|
-| aus | bereit / kein Füllen |
-| an  | Ventil offen, füllt |
-| blinkt | Fehler (z. B. Füllzeit-Watchdog) |
+| 🟢 grün (GP16) | Sensor misst sauber, alles ok |
+| 🔴 rot (GP17) | Störung: Sensorausfall/Timeout oder Füllzeit-Fehler |
+| 🔵 blau (GP18) | Ventil offen — Wasser läuft |
+| Onboard-LED | Heartbeat (blinkt im Sekundentakt = Programm läuft) |
+
+Grün und Rot wechseln sich ab (eines von beiden leuchtet). Blau leuchtet unabhängig davon,
+sobald gefüllt wird — beim normalen Befüllen also **grün + blau** zusammen.

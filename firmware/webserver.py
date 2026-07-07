@@ -85,7 +85,7 @@ class WebServer:
             "sensor_to_bottom_mm", "full_level_mm", "full_volume_l",
             "start_mm", "stop_mm", "min_distance_mm", "max_distance_mm",
             "sensor_timeout_s", "max_fill_time_s", "switch_debounce",
-            "valve_active_high",
+            "progress_window_s", "progress_min_mm", "valve_active_high",
         )
         clean = {}
         for k in allowed:

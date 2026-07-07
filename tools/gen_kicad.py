@@ -68,6 +68,9 @@ def build():
         ("+5V", -5, 15, "right"), ("GND", -5, 25, "right"),
         ("+3V3", 80, 15, "left"), ("UART_RX", 80, 35, "left"), ("SSR_CTRL", 80, 55, "left"),
     ]))
+    parts.append(text("Status-LEDs: GP16 gruen (ok), GP17 rot (Fehler), GP18 blau (Ventil)", 160, 124, 1.4))
+    parts.append(text("je Vorwiderstand -> GND (gruen/rot 330R, blau 150R)", 160, 130, 1.4))
+    parts.append(text("OLED 0,96 I2C (optional): SDA=GP4, SCL=GP5, VCC=3V3, GND", 160, 136, 1.4))
     parts.append(module("A02YYUW (UART, 4 Adern)", 320, 40, 70, 40, [
         ("+3V3", -5, 12, "right"), ("GND", -5, 22, "right"), ("UART_RX", -5, 32, "right"),
     ]))

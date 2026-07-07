@@ -11,6 +11,7 @@ from control import (  # noqa: E402
     Controller, level_from_distance, liters_from_level, percent_from_level,
 )
 from sensor import parse_frame, median  # noqa: E402
+from display import status_lines  # noqa: E402
 
 
 BASE = {
@@ -93,6 +94,25 @@ def test_fill_watchdog_latches_fault():
     assert c.update(800, 12) is True   # nach Quittierung wieder normal
 
 
+def test_no_progress_fault_when_level_stalls():
+    cfg = dict(BASE, max_fill_time_s=100000, progress_window_s=5, progress_min_mm=10)
+    c = Controller(cfg, now_s=0)
+    c.update(800, 0)                   # oeffnet, Stand 200, Referenz gesetzt
+    assert c.valve_open is True
+    res = c.update(800, 6)             # Stand unveraendert, Fenster (5s) vorbei -> kein Fortschritt
+    assert res is False
+    assert c.fault == "no_progress"
+
+
+def test_progress_ok_keeps_filling():
+    cfg = dict(BASE, max_fill_time_s=100000, progress_window_s=5, progress_min_mm=10)
+    c = Controller(cfg, now_s=0)
+    c.update(800, 0)                   # Stand 200, oeffnet
+    res = c.update(750, 6)             # Stand 250 -> +50 mm > 10 mm -> ok, bleibt offen
+    assert res is True
+    assert c.fault is None
+
+
 def test_invalid_distance_ignored():
     c = Controller(BASE, now_s=0)
     # ausserhalb Plausibilitaet (max 4500) -> kein Level-Update, kein Schalten
@@ -110,6 +130,43 @@ def test_gpio_level_respects_active_low():
     assert c2.gpio_level() is False
 
 
+# --- Status-LEDs ---------------------------------------------------------
+def test_leds_red_before_first_reading():
+    c = Controller(BASE, now_s=0)
+    leds = c.led_states()
+    assert leds == {"green": False, "red": True, "blue": False}
+
+
+def test_leds_green_when_measuring_ok_idle():
+    c = Controller(BASE, now_s=0)
+    c.update(500, 0)                 # gueltiger Wert, Stand 500 (zwischen start/stop) -> zu
+    assert c.valve_open is False
+    assert c.led_states() == {"green": True, "red": False, "blue": False}
+
+
+def test_leds_green_and_blue_while_filling():
+    c = Controller(BASE, now_s=0)
+    c.update(800, 0)                 # Stand 200 -> Ventil oeffnet
+    assert c.valve_open is True
+    assert c.led_states() == {"green": True, "red": False, "blue": True}
+
+
+def test_leds_red_on_sensor_timeout():
+    c = Controller(BASE, now_s=0)
+    c.update(800, 0)
+    c.update(None, 20)               # Sensor-Timeout -> Stoerung, Ventil zu
+    assert c.led_states() == {"green": False, "red": True, "blue": False}
+
+
+def test_leds_red_on_fault():
+    c = Controller(BASE, now_s=0)
+    c.update(800, 0)
+    c.update(800, 10)                # Fuellzeit-Watchdog -> fault
+    assert c.fault == "fill_timeout"
+    leds = c.led_states()
+    assert leds["red"] is True and leds["green"] is False
+
+
 # --- Sensor-Parser -------------------------------------------------------
 def test_parse_frame_valid_and_invalid():
     # Abstand 500 mm
@@ -124,3 +181,29 @@ def test_parse_frame_valid_and_invalid():
 def test_median():
     assert median([3, 1, 2]) == 2
     assert median([4, 1, 3, 2]) == 2.5
+
+
+# --- Display-Layout ------------------------------------------------------
+def test_status_lines_filling():
+    c = Controller(BASE, now_s=0)
+    c.update(800, 0)                 # Stand 200 -> fuellt
+    lines = status_lines(c.status())
+    assert lines["state"] == "FUELLT"
+    assert lines["pct"].endswith("%")
+    assert lines["liters"].endswith("L")
+    assert lines["level"].startswith("Stand ")
+
+
+def test_status_lines_idle_and_fault():
+    c = Controller(BASE, now_s=0)
+    c.update(500, 0)                 # gueltig, zwischen start/stop -> zu
+    assert status_lines(c.status())["state"] == "BEREIT"
+    c.update(800, 0)                 # oeffnet
+    c.update(800, 10)                # Fuellzeit-Watchdog -> fault
+    line = status_lines(c.status())["state"]
+    assert line.startswith("!") and len(line) <= 16
+
+
+def test_status_lines_truncates_to_16():
+    for st in ["FUELLT", "BEREIT", "! kein Anstieg", "~ Sensor weg"]:
+        assert len(st) <= 16

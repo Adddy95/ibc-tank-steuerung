@@ -50,7 +50,9 @@ DEFAULT_CONFIG = {
     "max_distance_mm": 4500,
     # Sicherheit
     "sensor_timeout_s": 10,        # kein gueltiger Messwert -> Ventil zu
-    "max_fill_time_s": 1800,       # Watchdog: max. Dauer eines Fuellvorgangs
+    "max_fill_time_s": 18000,      # absolute Notbremse (5 h; langsame Osmose ~1,3 L/min)
+    "progress_window_s": 600,      # Fortschritts-Fenster (10 Min)
+    "progress_min_mm": 10,         # in diesem Fenster geforderter Pegelanstieg
     "switch_debounce": 3,          # geforderte aufeinanderfolgende Bestaetigungen
     # Aktorik
     "valve_active_high": True,     # SSR-Eingang active-high (False falls active-low)
@@ -72,6 +74,8 @@ class Controller:
         self.last_valid_s = now_s
         self._have_reading = False  # erst nach erster gueltiger Messung regeln
         self._fill_start_s = None
+        self._progress_ref_level = 0  # Referenz-Pegel fuer Fortschritts-Ueberwachung
+        self._progress_ref_s = now_s
         self._pending = 0          # Entprell-Zaehler fuer Schaltwunsch
 
     # --- Konfiguration ---------------------------------------------------
@@ -122,11 +126,20 @@ class Controller:
         if self.fault is not None:
             return self._set_valve(False)
 
-        # 3) Fuellzeit-Watchdog
+        # 3) Watchdog: absolute Notbremse + Fortschritts-Ueberwachung
         if self.valve_open and self._fill_start_s is not None:
+            # 3a) Absolute Maximaldauer (letzter Notausschalter)
             if now_s - self._fill_start_s > cfg["max_fill_time_s"]:
                 self.fault = "fill_timeout"
                 return self._set_valve(False)
+            # 3b) Steigt der Pegel trotz offenem Ventil? Sonst: klemmt/kein Wasser.
+            if now_s - self._progress_ref_s >= cfg["progress_window_s"]:
+                if self.level_mm - self._progress_ref_level < cfg["progress_min_mm"]:
+                    self.fault = "no_progress"
+                    return self._set_valve(False)
+                # Fortschritt ok -> Fenster zuruecksetzen
+                self._progress_ref_level = self.level_mm
+                self._progress_ref_s = now_s
 
         # 4) Hysterese mit Entprellung
         if self.valve_open:
@@ -140,6 +153,8 @@ class Controller:
                 self._pending = 0
                 if want_open:
                     self._fill_start_s = now_s
+                    self._progress_ref_level = self.level_mm
+                    self._progress_ref_s = now_s
                 return self._set_valve(want_open)
         else:
             self._pending = 0
@@ -156,6 +171,20 @@ class Controller:
         """Logischer GPIO-Pegel fuer das SSR (beruecksichtigt active-high/low)."""
         on = self.valve_open
         return on if self.cfg["valve_active_high"] else (not on)
+
+    def led_states(self):
+        """Status-LEDs: gruen = Messung ok, rot = Stoerung, blau = Ventil offen.
+
+        - gruen an, solange ein gueltiger Messwert vorliegt und keine Stoerung anliegt
+        - rot an bei Fehler (gelatcht) ODER Sensor-Problem (Timeout / noch keine Messung)
+        - blau an, wenn das Ventil offen ist (Wasser laeuft) -- unabhaengig von gruen/rot
+        """
+        problem = (self.fault is not None) or (self.warning is not None) or (not self._have_reading)
+        return {
+            "green": not problem,
+            "red": problem,
+            "blue": self.valve_open,
+        }
 
     # --- Status fuer die Web-API ----------------------------------------
     def status(self):
@@ -174,4 +203,6 @@ class Controller:
             "full_volume_l": self.cfg["full_volume_l"],
             "sensor_timeout_s": self.cfg["sensor_timeout_s"],
             "max_fill_time_s": self.cfg["max_fill_time_s"],
+            "progress_window_s": self.cfg["progress_window_s"],
+            "progress_min_mm": self.cfg["progress_min_mm"],
         }
